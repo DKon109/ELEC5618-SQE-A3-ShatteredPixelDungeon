@@ -136,7 +136,7 @@ public class FileUtils {
 		}
 	}
 
-	public static boolean backupGameFile( String name ) {
+	public static boolean backUpGameFile(String name ) {
 		FileHandle source = getFileHandle( name );
 		if (source == null || !source.exists()) {
 			return false;
@@ -146,7 +146,7 @@ public class FileUtils {
 			FileHandle backupRoot = getFileHandle( GAME_BACKUP_FOLDER );
 			backupRoot.mkdirs();
 
-			String backupName = backupName(name);
+			String backupName = getBackupName(name);
 			FileHandle destination = backupRoot.child(backupName);
 			int suffix = 1;
 			while (destination.exists()) {
@@ -162,7 +162,7 @@ public class FileUtils {
 	}
 
 	public static boolean restoreLatestGameBackup( String destinationName ) {
-		FileHandle backup = latestGameBackup();
+		FileHandle backup = getLatestGameBackup();
 		if (backup == null) {
 			return false;
 		}
@@ -198,7 +198,7 @@ public class FileUtils {
 		}
 	}
 
-	private static String backupName( String name ) {
+	private static String getBackupName(String name ) {
 		return name.replace('/', '_').replace('\\', '_') + "-" + System.currentTimeMillis();
 	}
 
@@ -213,7 +213,7 @@ public class FileUtils {
 		}
 	}
 
-	private static FileHandle latestGameBackup() {
+	private static FileHandle getLatestGameBackup() {
 		FileHandle backupRoot = getFileHandle( GAME_BACKUP_FOLDER );
 		if (backupRoot == null || !backupRoot.exists() || !backupRoot.isDirectory()) {
 			return null;

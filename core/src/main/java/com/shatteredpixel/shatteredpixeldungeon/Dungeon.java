@@ -87,7 +87,6 @@ import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 import com.watabou.utils.SparseArray;
 
-import java.io.File;
 import java.io.IOException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
@@ -835,7 +834,7 @@ public class Dungeon {
 	
 	public static void deleteGame( int save, boolean deleteLevels ) {
 		String folder = GamesInProgress.gameFolder(save);
-		FileUtils.backupGameFile(folder);
+		FileUtils.backUpGameFile(folder);
 
 		if (deleteLevels) {
 			for (String file : FileUtils.filesInDir(folder)){
