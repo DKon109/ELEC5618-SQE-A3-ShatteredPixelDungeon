@@ -75,6 +75,17 @@ public class GamesInProgress {
 		}
 		return -1;
 	}
+
+	public static void tryToRestore() {
+		for (int i = 1; i <= MAX_SLOTS; i++){
+			if (gameExists(i)) {
+				System.out.println(i + " EXIST :D");
+				check(i);
+			} else {
+				System.out.println(i + " NOT EXITS :(");
+			}
+		}
+	}
 	
 	public static ArrayList<Info> checkAll(){
 		ArrayList<Info> result = new ArrayList<>();
