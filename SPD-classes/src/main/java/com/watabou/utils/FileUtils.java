@@ -31,9 +31,12 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Date;
+import java.util.Comparator;
 
 public class FileUtils {
+
+	private static final String GAME_BACKUP_FOLDER = "backup/deleted_saves";
+	private static final int MAX_GAME_BACKUPS = 5;
 	
 	// Helper methods for setting/using a default base path and file address mode
 	
@@ -133,9 +136,62 @@ public class FileUtils {
 		}
 	}
 
-	public static boolean backupGameFile(String name) {
-		getFileHandle(name).copyTo(getFileHandle("backup/" + name + "@" + new Date().getTime()));
-		return true;
+	public static boolean backupGameFile( String name ) {
+		FileHandle source = getFileHandle( name );
+		if (source == null || !source.exists()) {
+			return false;
+		}
+
+		try {
+			FileHandle backupRoot = getFileHandle( GAME_BACKUP_FOLDER );
+			backupRoot.mkdirs();
+
+			String backupName = backupName(name);
+			FileHandle destination = backupRoot.child(backupName);
+			int suffix = 1;
+			while (destination.exists()) {
+				destination = backupRoot.child(backupName + "-" + suffix++);
+			}
+
+			copyToBackup(source, destination);
+			pruneOldGameBackups(backupRoot);
+			return true;
+		} catch (GdxRuntimeException e) {
+			return false;
+		}
+	}
+
+	private static String backupName( String name ) {
+		return name.replace('/', '_').replace('\\', '_') + "-" + System.currentTimeMillis();
+	}
+
+	private static void copyToBackup( FileHandle source, FileHandle destination ) {
+		if (source.isDirectory()) {
+			destination.mkdirs();
+			for (FileHandle child : source.list()) {
+				copyToBackup(child, destination.child(child.name()));
+			}
+		} else {
+			source.copyTo(destination);
+		}
+	}
+
+	private static void pruneOldGameBackups( FileHandle backupRoot ) {
+		FileHandle[] backups = backupRoot.list();
+		Arrays.sort(backups, new Comparator<FileHandle>() {
+			@Override
+			public int compare(FileHandle lhs, FileHandle rhs) {
+				return Long.compare(rhs.lastModified(), lhs.lastModified());
+			}
+		});
+
+		for (int i = MAX_GAME_BACKUPS; i < backups.length; i++) {
+			if (backups[i].isDirectory()) {
+				backups[i].deleteDirectory();
+			} else {
+				backups[i].delete();
+			}
+		}
 	}
 	
 	public static boolean deleteFile( String name ){
