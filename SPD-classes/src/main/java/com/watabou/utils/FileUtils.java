@@ -31,6 +31,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Date;
 
 public class FileUtils {
 	
@@ -130,6 +131,11 @@ public class FileUtils {
 		} else {
 			return file.length();
 		}
+	}
+
+	public static boolean backupFile(String name) {
+		getFileHandle(name).copyTo(getFileHandle("backup/" + name + "@" + new Date().getTime()));
+		return true;
 	}
 	
 	public static boolean deleteFile( String name ){

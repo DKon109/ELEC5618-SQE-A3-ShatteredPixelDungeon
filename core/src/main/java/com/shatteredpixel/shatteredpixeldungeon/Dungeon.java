@@ -87,6 +87,7 @@ import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 import com.watabou.utils.SparseArray;
 
+import java.io.File;
 import java.io.IOException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
@@ -838,11 +839,14 @@ public class Dungeon {
 			String folder = GamesInProgress.gameFolder(save);
 			for (String file : FileUtils.filesInDir(folder)){
 				if (file.contains("depth")){
+					System.out.println(folder + "/" + file);
+					FileUtils.backupFile(folder + "/" + file);
 					FileUtils.deleteFile(folder + "/" + file);
 				}
 			}
 		}
 
+		FileUtils.backupFile(GamesInProgress.gameFile(save));
 		FileUtils.overwriteFile(GamesInProgress.gameFile(save), 1);
 		
 		GamesInProgress.delete( save );
