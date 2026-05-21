@@ -133,7 +133,7 @@ public class FileUtils {
 		}
 	}
 
-	public static boolean backupFile(String name) {
+	public static boolean backupGameFile(String name) {
 		getFileHandle(name).copyTo(getFileHandle("backup/" + name + "@" + new Date().getTime()));
 		return true;
 	}

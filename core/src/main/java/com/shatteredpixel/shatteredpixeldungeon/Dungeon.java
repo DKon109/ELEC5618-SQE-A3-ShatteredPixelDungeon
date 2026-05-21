@@ -834,19 +834,19 @@ public class Dungeon {
 	}
 	
 	public static void deleteGame( int save, boolean deleteLevels ) {
+		String folder = GamesInProgress.gameFolder(save);
 
 		if (deleteLevels) {
-			String folder = GamesInProgress.gameFolder(save);
 			for (String file : FileUtils.filesInDir(folder)){
 				if (file.contains("depth")){
 					System.out.println(folder + "/" + file);
-					FileUtils.backupFile(folder + "/" + file);
+					FileUtils.backupGameFile(folder + "/" + file);
 					FileUtils.deleteFile(folder + "/" + file);
 				}
 			}
 		}
 
-		FileUtils.backupFile(GamesInProgress.gameFile(save));
+		FileUtils.backupGameFile(GamesInProgress.gameFile(save));
 		FileUtils.overwriteFile(GamesInProgress.gameFile(save), 1);
 		
 		GamesInProgress.delete( save );
