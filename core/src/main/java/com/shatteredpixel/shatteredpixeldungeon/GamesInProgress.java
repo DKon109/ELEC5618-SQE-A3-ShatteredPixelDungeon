@@ -76,15 +76,17 @@ public class GamesInProgress {
 		return -1;
 	}
 
-	public static void tryToRestore() {
-		for (int i = 1; i <= MAX_SLOTS; i++){
-			if (gameExists(i)) {
-				System.out.println(i + " EXIST :D");
-				check(i);
-			} else {
-				System.out.println(i + " NOT EXITS :(");
-			}
+	public static boolean tryToRestore() {
+		int slot = firstEmpty();
+		if (slot == -1) {
+			return false;
 		}
+
+		if (FileUtils.restoreLatestGameBackup(gameFolder(slot))) {
+			setUnknown(slot);
+			return check(slot) != null;
+		}
+		return false;
 	}
 	
 	public static ArrayList<Info> checkAll(){

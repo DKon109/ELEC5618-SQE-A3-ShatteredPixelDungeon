@@ -153,10 +153,47 @@ public class FileUtils {
 				destination = backupRoot.child(backupName + "-" + suffix++);
 			}
 
-			copyToBackup(source, destination);
+			copyFileHandle(source, destination);
 			pruneOldGameBackups(backupRoot);
 			return true;
 		} catch (GdxRuntimeException e) {
+			return false;
+		}
+	}
+
+	public static boolean restoreLatestGameBackup( String destinationName ) {
+		FileHandle backup = latestGameBackup();
+		if (backup == null) {
+			return false;
+		}
+
+		FileHandle destination = getFileHandle( destinationName );
+
+		try {
+			if (destination.exists()) {
+				if (destination.isDirectory()) {
+					destination.deleteDirectory();
+				} else {
+					destination.delete();
+				}
+			}
+
+			copyFileHandle(backup, destination);
+
+			if (backup.isDirectory()) {
+				backup.deleteDirectory();
+			} else {
+				backup.delete();
+			}
+			return true;
+		} catch (GdxRuntimeException e) {
+			if (destination.exists()) {
+				if (destination.isDirectory()) {
+					destination.deleteDirectory();
+				} else {
+					destination.delete();
+				}
+			}
 			return false;
 		}
 	}
@@ -165,15 +202,37 @@ public class FileUtils {
 		return name.replace('/', '_').replace('\\', '_') + "-" + System.currentTimeMillis();
 	}
 
-	private static void copyToBackup( FileHandle source, FileHandle destination ) {
+	private static void copyFileHandle( FileHandle source, FileHandle destination ) {
 		if (source.isDirectory()) {
 			destination.mkdirs();
 			for (FileHandle child : source.list()) {
-				copyToBackup(child, destination.child(child.name()));
+				copyFileHandle(child, destination.child(child.name()));
 			}
 		} else {
 			source.copyTo(destination);
 		}
+	}
+
+	private static FileHandle latestGameBackup() {
+		FileHandle backupRoot = getFileHandle( GAME_BACKUP_FOLDER );
+		if (backupRoot == null || !backupRoot.exists() || !backupRoot.isDirectory()) {
+			return null;
+		}
+
+		FileHandle latest = null;
+		for (FileHandle backup : backupRoot.list()) {
+			if (!isRestorableGameBackup(backup)) {
+				continue;
+			}
+			if (latest == null || backup.lastModified() > latest.lastModified()) {
+				latest = backup;
+			}
+		}
+		return latest;
+	}
+
+	private static boolean isRestorableGameBackup( FileHandle backup ) {
+		return backup.isDirectory() && backup.child("game.dat").exists() && backup.child("game.dat").length() > 1;
 	}
 
 	private static void pruneOldGameBackups( FileHandle backupRoot ) {
