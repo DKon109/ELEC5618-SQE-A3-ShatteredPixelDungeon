@@ -18,3 +18,9 @@ local.properties
 #intellij project files
 *.iml
 *.idea
+
+# macOS Finder metadata
+**/.DS_Store
+
+# Personal handover notes (not for team repo)
+HANDOFF.md
