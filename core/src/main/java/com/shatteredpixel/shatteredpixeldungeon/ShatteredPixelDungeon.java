@@ -21,10 +21,12 @@
 
 package com.shatteredpixel.shatteredpixeldungeon;
 
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.TitleScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.WelcomeScene;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.input.KeyBindings;
 import com.watabou.input.KeyEvent;
 import com.watabou.noosa.Game;
@@ -34,6 +36,8 @@ import com.watabou.utils.DeviceCompat;
 import com.watabou.utils.PlatformSupport;
 import com.watabou.utils.ScreenshotUtils;
 import com.watabou.utils.Signal;
+
+import java.io.File;
 
 public class ShatteredPixelDungeon extends Game {
 
@@ -107,7 +111,17 @@ public class ShatteredPixelDungeon extends Game {
 			@Override
 			public boolean onSignal( KeyEvent event ) {
 				if (event.pressed && KeyBindings.getActionForKey( event ) == SPDAction.SCREENSHOT) {
-					ScreenshotUtils.capture();
+					try {
+						String path = ScreenshotUtils.capture();
+						if (path != null) {
+							GLog.p( Messages.get(ShatteredPixelDungeon.class, "screenshot_saved",
+									new File(path).getName()) );
+						}
+					} catch (Exception e) {
+						GLog.n( Messages.get(ShatteredPixelDungeon.class, "screenshot_failed",
+								e.getMessage()) );
+						reportException(e);
+					}
 				}
 				return false;
 			}
