@@ -25,11 +25,15 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.TitleScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.WelcomeScene;
+import com.watabou.input.KeyBindings;
+import com.watabou.input.KeyEvent;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.DeviceCompat;
 import com.watabou.utils.PlatformSupport;
+import com.watabou.utils.ScreenshotUtils;
+import com.watabou.utils.Signal;
 
 public class ShatteredPixelDungeon extends Game {
 
@@ -98,14 +102,24 @@ public class ShatteredPixelDungeon extends Game {
 
 		updateSystemUI();
 		SPDAction.loadBindings();
-		
+
+		KeyEvent.addKeyListener( new Signal.Listener<KeyEvent>() {
+			@Override
+			public boolean onSignal( KeyEvent event ) {
+				if (event.pressed && KeyBindings.getActionForKey( event ) == SPDAction.SCREENSHOT) {
+					ScreenshotUtils.capture();
+				}
+				return false;
+			}
+		} );
+
 		Music.INSTANCE.enable( SPDSettings.music() );
 		Music.INSTANCE.volume( SPDSettings.musicVol()*SPDSettings.musicVol()/100f );
 		Sample.INSTANCE.enable( SPDSettings.soundFx() );
 		Sample.INSTANCE.volume( SPDSettings.SFXVol()*SPDSettings.SFXVol()/100f );
 
 		Sample.INSTANCE.load( Assets.Sounds.all );
-		
+
 	}
 
 	@Override
