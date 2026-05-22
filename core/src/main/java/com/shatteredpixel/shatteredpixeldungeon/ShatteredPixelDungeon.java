@@ -181,12 +181,20 @@ public class ShatteredPixelDungeon extends Game {
 		if (scene instanceof PixelScene){
 			((PixelScene) scene).restoreWindows();
 		}
-		// Push the screenshot listener to the front of the dispatch chain so it isn't
-		// shadowed by per-scene listeners (CellSelector, buttons, etc.) added during create().
+	}
+
+	@Override
+	protected void update() {
+		// Keep the screenshot listener at the front of the LIFO key-dispatch chain so it
+		// fires before any modal Window (which swallows every key with return true) and
+		// before per-scene listeners (CellSelector, buttons) that get added later.
+		// Re-registering before super.update() means the move is in place before
+		// inputHandler.processAllEvents() dispatches this frame's keys.
 		if (screenshotListener != null) {
 			KeyEvent.removeKeyListener( screenshotListener );
 			KeyEvent.addKeyListener( screenshotListener );
 		}
+		super.update();
 	}
 	
 	@Override
