@@ -58,9 +58,15 @@ public class ScreenshotUtilsTest {
 
 	// Helper: construct a UTC Date for deterministic tests.
 	private static Date utcDate(int year, int month1to12, int day, int hour, int min, int sec) {
+		return utcDate(year, month1to12, day, hour, min, sec, 0);
+	}
+
+	// Helper with explicit millisecond control, for collision-avoidance tests.
+	private static Date utcDate(int year, int month1to12, int day, int hour, int min, int sec, int millis) {
 		Calendar cal = new GregorianCalendar(TimeZone.getTimeZone("UTC"));
 		cal.clear();
 		cal.set(year, month1to12 - 1, day, hour, min, sec);
+		cal.set(Calendar.MILLISECOND, millis);
 		return cal.getTime();
 	}
 
@@ -82,9 +88,9 @@ public class ScreenshotUtilsTest {
 
 	@Test
 	public void filenameHasExpectedTotalLength() {
-		// "screenshot_" (11) + "yyyyMMdd_HHmmss" (15) + ".png" (4) = 30 chars
+		// "screenshot_" (11) + "yyyyMMdd_HHmmss_SSS" (19) + ".png" (4) = 34 chars
 		String name = ScreenshotUtils.generateFilename(new Date());
-		assertEquals("Filename length mismatch: " + name, 30, name.length());
+		assertEquals("Filename length mismatch: " + name, 34, name.length());
 	}
 
 	// --- Determinism ---
@@ -108,9 +114,22 @@ public class ScreenshotUtilsTest {
 
 	@Test
 	public void knownTimestampMatchesExpectedFilename() {
-		Date t = utcDate(2026, 5, 22, 14, 30, 15);
-		assertEquals("screenshot_20260522_143015.png",
+		Date t = utcDate(2026, 5, 22, 14, 30, 15, 789);
+		assertEquals("screenshot_20260522_143015_789.png",
 				ScreenshotUtils.generateFilename(t));
+	}
+
+	// --- Collision avoidance (regression for the rapid-press bug) ---
+
+	@Test
+	public void differentMillisecondsInSameSecondProduceDifferentFilenames() {
+		// Reproduces the rapid-press scenario: 5 captures inside the same second.
+		// Before the SSS precision fix, these all returned the same filename and
+		// silently overwrote each other on disk.
+		Date t1 = utcDate(2026, 5, 22, 14, 30, 15, 100);
+		Date t2 = utcDate(2026, 5, 22, 14, 30, 15, 200);
+		assertNotEquals(ScreenshotUtils.generateFilename(t1),
+				ScreenshotUtils.generateFilename(t2));
 	}
 
 	// --- Locale safety (digit shape must stay arabic) ---
@@ -120,8 +139,8 @@ public class ScreenshotUtilsTest {
 		// Arabic locale would normally use Eastern-Arabic digits in some formatters;
 		// generateFilename must stay locale-neutral.
 		Locale.setDefault(new Locale("ar", "EG"));
-		Date t = utcDate(2026, 5, 22, 14, 30, 15);
-		assertEquals("screenshot_20260522_143015.png",
+		Date t = utcDate(2026, 5, 22, 14, 30, 15, 789);
+		assertEquals("screenshot_20260522_143015_789.png",
 				ScreenshotUtils.generateFilename(t));
 	}
 

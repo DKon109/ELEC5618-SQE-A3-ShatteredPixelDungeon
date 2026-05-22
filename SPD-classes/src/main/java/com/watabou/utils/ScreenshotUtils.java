@@ -37,7 +37,8 @@ public class ScreenshotUtils {
 	public static final String SCREENSHOT_DIR = "screenshots/";
 	public static final String FILENAME_PREFIX = "screenshot_";
 	public static final String FILENAME_EXT = ".png";
-	private static final String TIMESTAMP_PATTERN = "yyyyMMdd_HHmmss";
+	// Includes milliseconds (SSS) so rapid successive captures don't collide on the same filename.
+	private static final String TIMESTAMP_PATTERN = "yyyyMMdd_HHmmss_SSS";
 
 	// Captures the current frame buffer and saves it as a PNG inside SCREENSHOT_DIR.
 	// Returns the absolute path of the saved file, or null if the graphics context is not ready.
