@@ -21,15 +21,23 @@
 
 package com.shatteredpixel.shatteredpixeldungeon;
 
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.TitleScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.WelcomeScene;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.input.KeyBindings;
+import com.watabou.input.KeyEvent;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.DeviceCompat;
 import com.watabou.utils.PlatformSupport;
+import com.watabou.utils.ScreenshotUtils;
+import com.watabou.utils.Signal;
+
+import java.io.File;
 
 public class ShatteredPixelDungeon extends Game {
 
@@ -42,7 +50,13 @@ public class ShatteredPixelDungeon extends Game {
 	public static final int v2_5_4 = 802;
 
 	public static final int v3_0_0 = 831;
-	
+
+	// Listener captured as a field so we can re-register it after each scene switch.
+	// KeyEvent uses a stack-mode signal (LIFO): the newest listener fires first.
+	// Re-adding here keeps the screenshot hotkey reliable even after scenes that
+	// register many listeners of their own (e.g. CellSelector, toolbar buttons).
+	private Signal.Listener<KeyEvent> screenshotListener;
+
 	public ShatteredPixelDungeon( PlatformSupport platform ) {
 		super( sceneClass == null ? WelcomeScene.class : sceneClass, platform );
 
@@ -98,14 +112,35 @@ public class ShatteredPixelDungeon extends Game {
 
 		updateSystemUI();
 		SPDAction.loadBindings();
-		
+
+		screenshotListener = new Signal.Listener<KeyEvent>() {
+			@Override
+			public boolean onSignal( KeyEvent event ) {
+				if (event.pressed && KeyBindings.getActionForKey( event ) == SPDAction.SCREENSHOT) {
+					try {
+						String path = ScreenshotUtils.capture();
+						if (path != null) {
+							GLog.p( Messages.get(ShatteredPixelDungeon.class, "screenshot_saved",
+									new File(path).getName()) );
+						}
+					} catch (Exception e) {
+						GLog.n( Messages.get(ShatteredPixelDungeon.class, "screenshot_failed",
+								e.getMessage()) );
+						reportException(e);
+					}
+				}
+				return false;
+			}
+		};
+		KeyEvent.addKeyListener( screenshotListener );
+
 		Music.INSTANCE.enable( SPDSettings.music() );
 		Music.INSTANCE.volume( SPDSettings.musicVol()*SPDSettings.musicVol()/100f );
 		Sample.INSTANCE.enable( SPDSettings.soundFx() );
 		Sample.INSTANCE.volume( SPDSettings.SFXVol()*SPDSettings.SFXVol()/100f );
 
 		Sample.INSTANCE.load( Assets.Sounds.all );
-		
+
 	}
 
 	@Override
@@ -146,6 +181,20 @@ public class ShatteredPixelDungeon extends Game {
 		if (scene instanceof PixelScene){
 			((PixelScene) scene).restoreWindows();
 		}
+	}
+
+	@Override
+	protected void update() {
+		// Keep the screenshot listener at the front of the LIFO key-dispatch chain so it
+		// fires before any modal Window (which swallows every key with return true) and
+		// before per-scene listeners (CellSelector, buttons) that get added later.
+		// Re-registering before super.update() means the move is in place before
+		// inputHandler.processAllEvents() dispatches this frame's keys.
+		if (screenshotListener != null) {
+			KeyEvent.removeKeyListener( screenshotListener );
+			KeyEvent.addKeyListener( screenshotListener );
+		}
+		super.update();
 	}
 	
 	@Override
