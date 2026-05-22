@@ -50,7 +50,13 @@ public class ShatteredPixelDungeon extends Game {
 	public static final int v2_5_4 = 802;
 
 	public static final int v3_0_0 = 831;
-	
+
+	// Listener captured as a field so we can re-register it after each scene switch.
+	// KeyEvent uses a stack-mode signal (LIFO): the newest listener fires first.
+	// Re-adding here keeps the screenshot hotkey reliable even after scenes that
+	// register many listeners of their own (e.g. CellSelector, toolbar buttons).
+	private Signal.Listener<KeyEvent> screenshotListener;
+
 	public ShatteredPixelDungeon( PlatformSupport platform ) {
 		super( sceneClass == null ? WelcomeScene.class : sceneClass, platform );
 
@@ -107,7 +113,7 @@ public class ShatteredPixelDungeon extends Game {
 		updateSystemUI();
 		SPDAction.loadBindings();
 
-		KeyEvent.addKeyListener( new Signal.Listener<KeyEvent>() {
+		screenshotListener = new Signal.Listener<KeyEvent>() {
 			@Override
 			public boolean onSignal( KeyEvent event ) {
 				if (event.pressed && KeyBindings.getActionForKey( event ) == SPDAction.SCREENSHOT) {
@@ -125,7 +131,8 @@ public class ShatteredPixelDungeon extends Game {
 				}
 				return false;
 			}
-		} );
+		};
+		KeyEvent.addKeyListener( screenshotListener );
 
 		Music.INSTANCE.enable( SPDSettings.music() );
 		Music.INSTANCE.volume( SPDSettings.musicVol()*SPDSettings.musicVol()/100f );
@@ -173,6 +180,12 @@ public class ShatteredPixelDungeon extends Game {
 		super.switchScene();
 		if (scene instanceof PixelScene){
 			((PixelScene) scene).restoreWindows();
+		}
+		// Push the screenshot listener to the front of the dispatch chain so it isn't
+		// shadowed by per-scene listeners (CellSelector, buttons, etc.) added during create().
+		if (screenshotListener != null) {
+			KeyEvent.removeKeyListener( screenshotListener );
+			KeyEvent.addKeyListener( screenshotListener );
 		}
 	}
 	
