@@ -22,9 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
 import com.badlogic.gdx.Input;
-import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.Badges;
-import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
+import com.shatteredpixel.shatteredpixeldungeon.*;
 import com.shatteredpixel.shatteredpixeldungeon.effects.BadgeBanner;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -36,6 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.glwrap.Blending;
 import com.watabou.input.ControllerHandler;
+import com.watabou.input.KeyBindings;
 import com.watabou.input.KeyEvent;
 import com.watabou.input.PointerEvent;
 import com.watabou.noosa.BitmapText;
@@ -89,6 +88,9 @@ public class PixelScene extends Scene {
 	protected boolean inGameScene = false;
 
 	private Signal.Listener<KeyEvent> fullscreenListener;
+
+	private Signal.Listener<KeyEvent> screenshotListener;
+	private boolean screenshotRequested;
 
 	@Override
 	public void create() {
@@ -172,6 +174,8 @@ public class PixelScene extends Scene {
 
 	@Override
 	public void update() {
+
+
 		//we create this here so that it is last in the scene
 		if (DeviceCompat.isDesktop() && fullscreenListener == null){
 			KeyEvent.addKeyListener(fullscreenListener = new Signal.Listener<KeyEvent>() {
@@ -195,6 +199,19 @@ public class PixelScene extends Scene {
 						return true;
 					}
 
+					return false;
+				}
+			});
+		}
+		if (inGameScene && screenshotListener == null) {
+			KeyEvent.addKeyListener(screenshotListener = new Signal.Listener<KeyEvent>() {
+				@Override
+				public boolean onSignal(KeyEvent keyEvent) {
+					if (keyEvent.pressed &&
+							KeyBindings.getActionForKey(keyEvent) == SPDAction.SCREENSHOT) {
+						screenshotRequested = true;
+						return true;
+					}
 					return false;
 				}
 			});
@@ -271,6 +288,11 @@ public class PixelScene extends Scene {
 			align(cursor);
 			cursor.draw();
 		}
+
+		if (screenshotRequested){
+			screenshotRequested = false;
+			ScreenshotUtils.saveScreenshot();
+		}
 	}
 
 	//this system only preserves windows with a public zero-arg constructor
@@ -308,6 +330,9 @@ public class PixelScene extends Scene {
 		PointerEvent.clearListeners();
 		if (fullscreenListener != null){
 			KeyEvent.removeKeyListener(fullscreenListener);
+		}
+		if (screenshotListener != null) {
+			KeyEvent.removeKeyListener(screenshotListener);
 		}
 		if (cursor != null){
 			cursor.destroy();
