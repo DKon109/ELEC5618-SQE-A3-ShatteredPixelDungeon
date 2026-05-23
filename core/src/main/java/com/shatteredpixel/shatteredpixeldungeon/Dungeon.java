@@ -907,31 +907,12 @@ public class Dungeon {
 		
 		level.updateFieldOfView(hero, level.heroFOV);
 
-		int x = hero.pos % level.width();
-		int y = hero.pos / level.width();
-	
-		//left, right, top, bottom
-		int l = Math.max( 0, x - dist );
-		int r = Math.min( x + dist, level.width() - 1 );
-		int t = Math.max( 0, y - dist );
-		int b = Math.min( y + dist, level.height() - 1 );
-	
-		int width = r - l + 1;
-		int height = b - t + 1;
-		
-		int pos = l + t * level.width();
-	
-		for (int i = t; i <= b; i++) {
-			BArray.or( level.visited, level.heroFOV, pos, width, level.visited );
-			pos+=level.width();
-		}
+		revealVisitedArea(hero.pos, dist, true);
 
 		//always visit adjacent tiles, even if they aren't seen
 		for (int i : PathFinder.NEIGHBOURS9){
 			level.visited[hero.pos+i] = true;
 		}
-	
-		GameScene.updateFog(l, t, width, height);
 
 		if (hero.buff(MindVision.class) != null || hero.buff(DivineSense.DivineSenseTracker.class) != null){
 			for (Mob m : level.mobs.toArray(new Mob[0])){
@@ -939,46 +920,30 @@ public class Dungeon {
 					continue;
 				}
 
-				BArray.or( level.visited, level.heroFOV, m.pos - 1 - level.width(), 3, level.visited );
-				BArray.or( level.visited, level.heroFOV, m.pos - 1, 3, level.visited );
-				BArray.or( level.visited, level.heroFOV, m.pos - 1 + level.width(), 3, level.visited );
-				//updates adjacent cells too
-				GameScene.updateFog(m.pos, 2);
+				revealVisitedAround(m.pos);
 			}
 		}
 
 		if (hero.buff(Awareness.class) != null){
 			for (Heap h : level.heaps.valueList()){
-				BArray.or( level.visited, level.heroFOV, h.pos - 1 - level.width(), 3, level.visited );
-				BArray.or( level.visited, level.heroFOV, h.pos - 1, 3, level.visited );
-				BArray.or( level.visited, level.heroFOV, h.pos - 1 + level.width(), 3, level.visited );
-				GameScene.updateFog(h.pos, 2);
+				revealVisitedAround(h.pos);
 			}
 		}
 
 		for (TalismanOfForesight.CharAwareness c : hero.buffs(TalismanOfForesight.CharAwareness.class)){
 			Char ch = (Char) Actor.findById(c.charID);
 			if (ch == null || !ch.isAlive()) continue;
-			BArray.or( level.visited, level.heroFOV, ch.pos - 1 - level.width(), 3, level.visited );
-			BArray.or( level.visited, level.heroFOV, ch.pos - 1, 3, level.visited );
-			BArray.or( level.visited, level.heroFOV, ch.pos - 1 + level.width(), 3, level.visited );
-			GameScene.updateFog(ch.pos, 2);
+			revealVisitedAround(ch.pos);
 		}
 
 		for (TalismanOfForesight.HeapAwareness h : hero.buffs(TalismanOfForesight.HeapAwareness.class)){
 			if (Dungeon.depth != h.depth || Dungeon.branch != h.branch) continue;
-			BArray.or( level.visited, level.heroFOV, h.pos - 1 - level.width(), 3, level.visited );
-			BArray.or( level.visited, level.heroFOV, h.pos - 1, 3, level.visited );
-			BArray.or( level.visited, level.heroFOV, h.pos - 1 + level.width(), 3, level.visited );
-			GameScene.updateFog(h.pos, 2);
+			revealVisitedAround(h.pos);
 		}
 
 		for (RevealedArea a : hero.buffs(RevealedArea.class)){
 			if (Dungeon.depth != a.depth || Dungeon.branch != a.branch) continue;
-			BArray.or( level.visited, level.heroFOV, a.pos - 1 - level.width(), 3, level.visited );
-			BArray.or( level.visited, level.heroFOV, a.pos - 1, 3, level.visited );
-			BArray.or( level.visited, level.heroFOV, a.pos - 1 + level.width(), 3, level.visited );
-			GameScene.updateFog(a.pos, 2);
+			revealVisitedAround(a.pos);
 		}
 
 		for (Char ch : Actor.chars()){
@@ -986,30 +951,45 @@ public class Dungeon {
 					|| ch instanceof WandOfRegrowth.Lotus
 					|| ch instanceof SpiritHawk.HawkAlly
 					|| ch.buff(PowerOfMany.PowerBuff.class) != null){
-				x = ch.pos % level.width();
-				y = ch.pos / level.width();
-
-				//left, right, top, bottom
 				dist = ch.viewDistance+1;
-				l = Math.max( 0, x - dist );
-				r = Math.min( x + dist, level.width() - 1 );
-				t = Math.max( 0, y - dist );
-				b = Math.min( y + dist, level.height() - 1 );
-
-				width = r - l + 1;
-				height = b - t + 1;
-
-				pos = l + t * level.width();
-
-				for (int i = t; i <= b; i++) {
-					BArray.or( level.visited, level.heroFOV, pos, width, level.visited );
-					pos+=level.width();
-				}
-				GameScene.updateFog(ch.pos, dist);
+				revealVisitedArea(ch.pos, dist, false);
 			}
 		}
 
 		GameScene.afterObserve();
+	}
+
+	private static void revealVisitedAround( int center ) {
+		int rowStart = center - 1 - level.width();
+		for (int i = 0; i < 3; i++) {
+			BArray.or( level.visited, level.heroFOV, rowStart + i * level.width(), 3, level.visited );
+		}
+		GameScene.updateFog(center, 2);
+	}
+
+	private static void revealVisitedArea( int center, int dist, boolean updateRectangle ) {
+		int x = center % level.width();
+		int y = center / level.width();
+
+		int l = Math.max( 0, x - dist );
+		int r = Math.min( x + dist, level.width() - 1 );
+		int t = Math.max( 0, y - dist );
+		int b = Math.min( y + dist, level.height() - 1 );
+
+		int width = r - l + 1;
+		int height = b - t + 1;
+		int pos = l + t * level.width();
+
+		for (int i = t; i <= b; i++) {
+			BArray.or( level.visited, level.heroFOV, pos, width, level.visited );
+			pos += level.width();
+		}
+
+		if (updateRectangle) {
+			GameScene.updateFog(l, t, width, height);
+		} else {
+			GameScene.updateFog(center, dist);
+		}
 	}
 
 	//we store this to avoid having to re-allocate the array with each pathfind

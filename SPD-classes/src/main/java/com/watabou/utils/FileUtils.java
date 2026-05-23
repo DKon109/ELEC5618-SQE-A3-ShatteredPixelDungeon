@@ -85,7 +85,7 @@ public class FileUtils {
 		boolean foundTemp = false;
 		for (FileHandle file : dir.list()){
 			if (file.isDirectory()){
-				foundTemp = cleanTempFiles(dirName + file.name()) || foundTemp;
+				foundTemp = cleanTempFiles(childDirectoryPath(dirName, file.name())) || foundTemp;
 			} else if (file.length() == 0) {
 				file.delete();
 			} else {
@@ -119,6 +119,16 @@ public class FileUtils {
 			}
 		}
 		return foundTemp;
+	}
+
+	static String childDirectoryPath( String parent, String child ) {
+		if (parent == null || parent.length() == 0) {
+			return child + "/";
+		}
+		if (parent.endsWith("/") || parent.endsWith("\\")) {
+			return parent + child + "/";
+		}
+		return parent + "/" + child + "/";
 	}
 	
 	public static boolean fileExists( String name ){
@@ -196,6 +206,10 @@ public class FileUtils {
 			}
 			return false;
 		}
+	}
+
+	public static boolean hasGameBackup() {
+		return getLatestGameBackup() != null;
 	}
 
 	private static String getBackupName(String name ) {
