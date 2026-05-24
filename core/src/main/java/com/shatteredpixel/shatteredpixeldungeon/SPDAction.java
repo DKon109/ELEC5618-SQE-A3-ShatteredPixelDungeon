@@ -193,6 +193,12 @@ public class SPDAction extends GameAction {
 		KeyBindings.addHardBinding( Input.Keys.BACK, SPDAction.BACK );
 		KeyBindings.addHardBinding( Input.Keys.MENU, SPDAction.INVENTORY );
 
+		//always dispatch arrow keys so menus can use them even if movement bindings are changed
+		KeyBindings.addHardBinding( Input.Keys.UP, SPDAction.NONE );
+		KeyBindings.addHardBinding( Input.Keys.DOWN, SPDAction.NONE );
+		KeyBindings.addHardBinding( Input.Keys.LEFT, SPDAction.NONE );
+		KeyBindings.addHardBinding( Input.Keys.RIGHT, SPDAction.NONE );
+
 		//hard bindings for desktop fullscreen toggle
 		//not bound to specific game actions, see PixelScene
 		//Note that user-entered bindings can override these individually, and that's fine.

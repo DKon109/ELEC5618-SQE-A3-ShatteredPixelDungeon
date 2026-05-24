@@ -21,6 +21,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
+import com.badlogic.gdx.Input;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.watabou.input.ControllerHandler;
 import com.watabou.input.GameAction;
@@ -29,9 +32,13 @@ import com.watabou.input.KeyEvent;
 import com.watabou.input.PointerEvent;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.Gizmo;
+import com.watabou.noosa.Group;
 import com.watabou.noosa.PointerArea;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.Signal;
+
+import java.util.ArrayList;
 
 public class Button extends Component {
 
@@ -45,11 +52,17 @@ public class Button extends Component {
 	protected float pressTime;
 	protected boolean clickReady;
 
+	private static final ArrayList<Button> buttons = new ArrayList<>();
+	private static Button focusedButton;
+
 	@Override
 	protected void createChildren() {
+		buttons.add(this);
+
 		hotArea = new PointerArea( 0, 0, 0, 0 ) {
 			@Override
 			protected void onPointerDown( PointerEvent event ) {
+				focus(Button.this);
 				pressedButton = Button.this;
 				pressTime = 0;
 				clickReady = true;
@@ -117,8 +130,13 @@ public class Button extends Component {
 		KeyEvent.addKeyListener( keyListener = new Signal.Listener<KeyEvent>() {
 			@Override
 			public boolean onSignal ( KeyEvent event ) {
+				if (handleKeyboardNavigation(event)){
+					return true;
+				}
+
 				if ( active && KeyBindings.getActionForKey( event ) == keyAction()){
 					if (event.pressed){
+						focus(Button.this);
 						pressedButton = Button.this;
 						pressTime = 0;
 						clickReady = true;
@@ -141,6 +159,138 @@ public class Button extends Component {
 	
 	public GameAction keyAction(){
 		return null;
+	}
+
+	private boolean handleKeyboardNavigation( KeyEvent event ){
+		if (!event.pressed || !canDriveKeyboardNavigation()){
+			return false;
+		}
+
+		switch (event.code){
+			case Input.Keys.UP:
+				return navigate(0, -1, this);
+			case Input.Keys.DOWN:
+				return navigate(0, 1, this);
+			case Input.Keys.LEFT:
+				return navigate(-1, 0, this);
+			case Input.Keys.RIGHT:
+				return navigate(1, 0, this);
+			case Input.Keys.ENTER:
+				Group root = navigationRoot();
+				Button target = focusedButton != null && focusedButton.isNavigable() && focusedButton.navigationRoot() == root
+						? focusedButton
+						: nearestInitialButton(root);
+				if (target != null){
+					focus(target);
+					pressedButton = target;
+					pressTime = 0;
+					clickReady = true;
+					target.onPointerDown();
+					target.onPointerUp();
+					target.onFocus(true);
+					pressedButton = null;
+					if (clickReady) target.onClick();
+					return true;
+				}
+		}
+
+		return false;
+	}
+
+	private boolean canDriveKeyboardNavigation(){
+		if (!isNavigable()){
+			return false;
+		}
+
+		Group root = navigationRoot();
+		return root instanceof Window || !(ShatteredPixelDungeon.scene() instanceof GameScene);
+	}
+
+	private boolean isNavigable(){
+		return isActive() && isVisible() && width > 0 && height > 0;
+	}
+
+	private Group navigationRoot(){
+		Gizmo cur = this;
+		while (cur.parent != null && cur.parent != ShatteredPixelDungeon.scene()){
+			cur = cur.parent;
+		}
+		if (cur == this){
+			return parent;
+		} else {
+			return cur instanceof Group ? (Group)cur : parent;
+		}
+	}
+
+	private static boolean navigate( int dx, int dy, Button driver ){
+		Group root = driver.navigationRoot();
+		Button base = focusedButton != null && focusedButton.isNavigable() && focusedButton.navigationRoot() == root
+				? focusedButton
+				: nearestInitialButton(root);
+
+		if (base == null){
+			return false;
+		}
+
+		Button next = null;
+		float best = Float.MAX_VALUE;
+		for (Button candidate : buttons){
+			if (candidate == base || !candidate.isNavigable() || candidate.navigationRoot() != root){
+				continue;
+			}
+
+			float along = dx * (candidate.centerX() - base.centerX()) + dy * (candidate.centerY() - base.centerY());
+			if (along <= 0){
+				continue;
+			}
+
+			float across = dx == 0
+					? Math.abs(candidate.centerX() - base.centerX())
+					: Math.abs(candidate.centerY() - base.centerY());
+			float score = along * 1000 + across;
+			if (score < best){
+				best = score;
+				next = candidate;
+			}
+		}
+
+		focus(next != null ? next : base);
+		return true;
+	}
+
+	private static Button nearestInitialButton( Group root ){
+		Button bestButton = null;
+		float best = Float.MAX_VALUE;
+		for (Button candidate : buttons){
+			if (!candidate.canDriveKeyboardNavigation() || candidate.navigationRoot() != root){
+				continue;
+			}
+
+			float score = candidate.top() * 10000 + candidate.left();
+			if (score < best){
+				best = score;
+				bestButton = candidate;
+			}
+		}
+		return bestButton;
+	}
+
+	private static void focus( Button button ){
+		if (button == focusedButton){
+			return;
+		}
+
+		if (focusedButton != null){
+			focusedButton.onFocus(false);
+		}
+		focusedButton = button;
+		if (focusedButton != null){
+			focusedButton.onFocus(true);
+		}
+	}
+
+	protected boolean hasFocus(){
+		return focusedButton == this;
 	}
 
 	//used in cases where the main key action isn't bound, but a secondary action can be used for the tooltip
@@ -174,6 +324,7 @@ public class Button extends Component {
 	protected void onClick() {} //left click, default key type
 	protected void onRightClick() {}
 	protected void onMiddleClick() {}
+	protected void onFocus( boolean focused ) {}
 	protected boolean onLongClick() {
 		return false;
 	}
@@ -214,6 +365,10 @@ public class Button extends Component {
 	@Override
 	public synchronized void destroy () {
 		super.destroy();
+		buttons.remove(this);
+		if (focusedButton == this){
+			focus(null);
+		}
 		KeyEvent.removeKeyListener( keyListener );
 		killTooltip();
 	}

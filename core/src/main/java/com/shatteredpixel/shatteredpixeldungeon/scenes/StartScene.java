@@ -344,5 +344,14 @@ public class StartScene extends PixelScene {
 				ShatteredPixelDungeon.scene().add( new WndGameInProgress(slot));
 			}
 		}
+
+		@Override
+		protected void onFocus( boolean focused ) {
+			if (focused) {
+				bg.brightness(0.75f);
+			} else {
+				bg.resetColor();
+			}
+		}
 	}
 }

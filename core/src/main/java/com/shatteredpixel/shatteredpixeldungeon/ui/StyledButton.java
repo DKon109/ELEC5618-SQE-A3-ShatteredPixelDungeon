@@ -107,7 +107,20 @@ public class StyledButton extends Button {
 	
 	@Override
 	protected void onPointerUp() {
-		bg.resetColor();
+		if (hasFocus()) {
+			bg.brightness( 0.75f );
+		} else {
+			bg.resetColor();
+		}
+	}
+
+	@Override
+	protected void onFocus( boolean focused ) {
+		if (focused) {
+			bg.brightness( 0.75f );
+		} else {
+			bg.resetColor();
+		}
 	}
 	
 	public void enable( boolean value ) {
