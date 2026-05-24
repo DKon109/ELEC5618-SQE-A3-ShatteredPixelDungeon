@@ -30,6 +30,8 @@ import com.watabou.noosa.audio.Sample;
 
 //simple button which support a background chrome, text, and an icon.
 public class StyledButton extends Button {
+
+	private static final float FOCUS_BRIGHTNESS = 0.45f;
 	
 	protected NinePatch bg;
 	protected RenderedTextBlock text;
@@ -108,7 +110,7 @@ public class StyledButton extends Button {
 	@Override
 	protected void onPointerUp() {
 		if (hasFocus()) {
-			bg.brightness( 0.75f );
+			bg.brightness( FOCUS_BRIGHTNESS );
 		} else {
 			bg.resetColor();
 		}
@@ -117,7 +119,7 @@ public class StyledButton extends Button {
 	@Override
 	protected void onFocus( boolean focused ) {
 		if (focused) {
-			bg.brightness( 0.75f );
+			bg.brightness( FOCUS_BRIGHTNESS );
 		} else {
 			bg.resetColor();
 		}

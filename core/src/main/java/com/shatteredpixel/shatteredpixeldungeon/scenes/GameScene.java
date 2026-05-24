@@ -1391,6 +1391,11 @@ public class GameScene extends PixelScene {
 				alpha(gameOver.am);
 				super.update();
 			}
+
+			@Override
+			protected boolean allowKeyboardNavigationInGameScene() {
+				return true;
+			}
 		};
 		restart.icon(Icons.get(Icons.ENTER));
 		restart.alpha(0);
@@ -1414,6 +1419,11 @@ public class GameScene extends PixelScene {
 				alpha(gameOver.am);
 				super.update();
 			}
+
+			@Override
+			protected boolean allowKeyboardNavigationInGameScene() {
+				return true;
+			}
 		};
 		menu.icon(Icons.get(Icons.PREFS));
 		menu.alpha(0);
@@ -1424,6 +1434,8 @@ public class GameScene extends PixelScene {
 				restart.bottom() + 2
 		);
 		scene.add(menu);
+
+		restart.requestKeyboardFocus();
 	}
 	
 	public static void bossSlain() {

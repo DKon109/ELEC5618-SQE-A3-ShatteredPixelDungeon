@@ -447,6 +447,7 @@ public class HeroSelectScene extends PixelScene {
 		}
 
 		updateOptionsColor();
+		startBtn.requestKeyboardFocus();
 	}
 
 	private float uiAlpha;

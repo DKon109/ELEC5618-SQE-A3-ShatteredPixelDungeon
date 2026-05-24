@@ -239,6 +239,8 @@ public class TitleScene extends PixelScene {
 			add( btnExit );
 		}
 
+		btnPlay.requestKeyboardFocus();
+
 		Badges.loadGlobal();
 		if (Badges.isUnlocked(Badges.Badge.VICTORY) && !SPDSettings.victoryNagged()) {
 			SPDSettings.victoryNagged(true);

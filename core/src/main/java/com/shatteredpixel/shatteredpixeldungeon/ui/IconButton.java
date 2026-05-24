@@ -58,7 +58,24 @@ public class IconButton extends Button {
 	
 	@Override
 	protected void onPointerUp() {
-		if (icon != null) icon.resetColor();
+		if (icon != null) {
+			if (hasFocus()) {
+				icon.brightness( 0.45f );
+			} else {
+				icon.resetColor();
+			}
+		}
+	}
+
+	@Override
+	protected void onFocus( boolean focused ) {
+		if (icon != null) {
+			if (focused) {
+				icon.brightness( 0.45f );
+			} else {
+				icon.resetColor();
+			}
+		}
 	}
 	
 	public void enable( boolean value ) {

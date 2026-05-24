@@ -348,7 +348,7 @@ public class StartScene extends PixelScene {
 		@Override
 		protected void onFocus( boolean focused ) {
 			if (focused) {
-				bg.brightness(0.75f);
+				bg.brightness(0.45f);
 			} else {
 				bg.resetColor();
 			}

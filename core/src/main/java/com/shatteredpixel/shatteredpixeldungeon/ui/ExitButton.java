@@ -52,6 +52,11 @@ public class ExitButton extends IconButton {
 	}
 
 	@Override
+	protected boolean isKeyboardNavigable() {
+		return false;
+	}
+
+	@Override
 	protected String hoverText() {
 		return Messages.titleCase(Messages.get(WndKeyBindings.class, "back"));
 	}

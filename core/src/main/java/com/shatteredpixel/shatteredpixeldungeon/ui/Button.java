@@ -176,8 +176,9 @@ public class Button extends Component {
 			case Input.Keys.RIGHT:
 				return navigate(1, 0, this);
 			case Input.Keys.ENTER:
+			case Input.Keys.NUMPAD_ENTER:
 				Group root = navigationRoot();
-				Button target = focusedButton != null && focusedButton.isNavigable() && focusedButton.navigationRoot() == root
+				Button target = focusedButton != null && focusedButton.isKeyboardNavigable() && focusedButton.navigationRoot() == root
 						? focusedButton
 						: nearestInitialButton(root);
 				if (target != null){
@@ -198,16 +199,22 @@ public class Button extends Component {
 	}
 
 	private boolean canDriveKeyboardNavigation(){
-		if (!isNavigable()){
+		if (!isKeyboardNavigable()){
 			return false;
 		}
 
 		Group root = navigationRoot();
-		return root instanceof Window || !(ShatteredPixelDungeon.scene() instanceof GameScene);
+		return root instanceof Window
+				|| !(ShatteredPixelDungeon.scene() instanceof GameScene)
+				|| allowKeyboardNavigationInGameScene();
 	}
 
-	private boolean isNavigable(){
+	protected boolean isKeyboardNavigable(){
 		return isActive() && isVisible() && width > 0 && height > 0;
+	}
+
+	protected boolean allowKeyboardNavigationInGameScene(){
+		return false;
 	}
 
 	private Group navigationRoot(){
@@ -224,7 +231,7 @@ public class Button extends Component {
 
 	private static boolean navigate( int dx, int dy, Button driver ){
 		Group root = driver.navigationRoot();
-		Button base = focusedButton != null && focusedButton.isNavigable() && focusedButton.navigationRoot() == root
+		Button base = focusedButton != null && focusedButton.isKeyboardNavigable() && focusedButton.navigationRoot() == root
 				? focusedButton
 				: nearestInitialButton(root);
 
@@ -235,7 +242,7 @@ public class Button extends Component {
 		Button next = null;
 		float best = Float.MAX_VALUE;
 		for (Button candidate : buttons){
-			if (candidate == base || !candidate.isNavigable() || candidate.navigationRoot() != root){
+			if (candidate == base || !candidate.isKeyboardNavigable() || candidate.navigationRoot() != root){
 				continue;
 			}
 
@@ -247,6 +254,14 @@ public class Button extends Component {
 			float across = dx == 0
 					? Math.abs(candidate.centerX() - base.centerX())
 					: Math.abs(candidate.centerY() - base.centerY());
+
+			boolean aligned = dx == 0
+					? rangesOverlap(candidate.left(), candidate.right(), base.left(), base.right())
+					: rangesOverlap(candidate.top(), candidate.bottom(), base.top(), base.bottom());
+			if (!aligned){
+				continue;
+			}
+
 			float score = along * 1000 + across;
 			if (score < best){
 				best = score;
@@ -256,6 +271,10 @@ public class Button extends Component {
 
 		focus(next != null ? next : base);
 		return true;
+	}
+
+	private static boolean rangesOverlap( float aStart, float aEnd, float bStart, float bEnd ){
+		return aStart < bEnd && bStart < aEnd;
 	}
 
 	private static Button nearestInitialButton( Group root ){
@@ -291,6 +310,10 @@ public class Button extends Component {
 
 	protected boolean hasFocus(){
 		return focusedButton == this;
+	}
+
+	public void requestKeyboardFocus(){
+		focus(this);
 	}
 
 	//used in cases where the main key action isn't bound, but a secondary action can be used for the tooltip
