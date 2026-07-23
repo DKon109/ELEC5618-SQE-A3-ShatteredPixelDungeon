@@ -1,5 +1,7 @@
 # ELEC5618 Software Quality Engineering — Assignment 3 (Fork)
 
+[![CI](https://github.com/DKon109/SQE-ShatteredPixelDungeon/actions/workflows/ci.yml/badge.svg)](https://github.com/DKon109/SQE-ShatteredPixelDungeon/actions/workflows/ci.yml)
+
 ## 1. Academic Assignment & Fork Notice
 
 **This is a university coursework fork, not an original game.** This repository is a fork of *Shattered Pixel Dungeon*, created for the **Software Quality Engineering (ELEC5618)** unit, Assignment 3, at the **University of Sydney**. The assignment's goal was to apply software quality engineering practices — defect analysis, refactoring, and automated testing — to an existing, non-trivial open-source codebase, not to build a game from scratch.
@@ -55,7 +57,24 @@ All core game engine code, art, and design belong to the original authors credit
 - **Behavior-preserving refactor for dungeon visibility**: the fog/visibility duplication in `Dungeon.observe()` was extracted into small helpers without changing observable game behavior, keeping the refactor low-risk.
 - **Bounded save backups**: capped at the 5 most recent saves rather than unlimited history, to bound disk usage while still giving a meaningful undo window.
 
-## 8. How to Run
+## 8. Team & My Contribution
+
+This was a team assignment; work was split by feature and merged through individual commits. Attribution below is taken directly from the [commit history](https://github.com/DKon109/SQE-ShatteredPixelDungeon/commits/main/).
+
+### My part — Ryoji Kondo ([@DKon109](https://github.com/DKon109)) · Screenshot feature, end to end
+
+- `ScreenshotUtils` helper that saves the framebuffer as a PNG
+- New `SCREENSHOT` action registered and bound to `F12`, with capture triggered on key press
+- In-game `GameLog` notification on save success/failure, plus the i18n label for the key-bindings menu
+- Reliability fixes: the listener re-registers every frame at the front of the LIFO key-dispatch stack (survives scene switches and modal windows), and filenames carry millisecond precision to prevent rapid-capture collisions
+- **12 of the 16 new unit tests** (`ScreenshotUtilsTest`), covering filename format, determinism, collision avoidance, locale independence, and null-argument contracts
+- This README and repo hygiene (ignoring `.DS_Store` etc.)
+
+### Teammates' parts
+
+Keybinding lookup/persistence refactors, the `Dungeon.observe()` visibility refactor, save backup & recovery (`FileUtils` + its 4 tests), and keyboard menu navigation were implemented by other team members.
+
+## 9. How to Run
 
 This project builds with Gradle, same as upstream Shattered Pixel Dungeon:
 
